@@ -1,6 +1,6 @@
 # optpricer
 
-[![CI](https://github.com/USER/optpricer/actions/workflows/ci.yml/badge.svg)](https://github.com/USER/optpricer/actions/workflows/ci.yml)
+[![CI](https://github.com/emschutt/Option-Prices/actions/workflows/ci.yml/badge.svg)](https://github.com/emschutt/Option-Prices/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)
 ![Coverage](https://img.shields.io/badge/coverage-%3E90%25-brightgreen)
 
@@ -24,8 +24,8 @@ interpretation, and a classic interview gotcha.
 ## Install
 
 ```bash
-git clone https://github.com/USER/optpricer.git
-cd optpricer
+git clone https://github.com/emschutt/Option-Prices.git
+cd Option-Prices
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dashboard,dev]"
 ```
