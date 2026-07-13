@@ -40,6 +40,11 @@ def no_arb_bounds(option: EuropeanOption, market: Market) -> tuple[FloatOrArray,
     (lower, upper) : tuple of float or ndarray
         Bounds, broadcast over strikes/expiries/spot.
     """
+    if option.exercise != "european":
+        raise TypeError(
+            "no_arb_bounds implements the European bounds; American bounds differ "
+            "(e.g. an American put is bounded below by K - S)"
+        )
     spot = np.asarray(market.spot, dtype=float)
     strike = np.asarray(option.strike, dtype=float)
     expiry = np.asarray(option.expiry, dtype=float)

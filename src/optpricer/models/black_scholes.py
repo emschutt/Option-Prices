@@ -93,6 +93,11 @@ def _broadcast_inputs(
     option: EuropeanOption, market: Market, vol: ArrayLike
 ) -> tuple[NDArray[np.float64], ...]:
     """Broadcast (spot, strike, expiry, vol) to a common shape as float arrays."""
+    if option.exercise != "european":
+        raise TypeError(
+            f"Black-Scholes prices European exercise only, got {option.exercise!r}; "
+            "use optpricer.models.binomial for American options"
+        )
     sigma = _validated_vol(vol)
     spot = np.asarray(market.spot, dtype=float)
     strike = np.asarray(option.strike, dtype=float)
