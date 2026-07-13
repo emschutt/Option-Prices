@@ -8,6 +8,7 @@ pricing math.
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
@@ -147,6 +148,110 @@ def greek_surface_figure(
             "zaxis_title": greek.capitalize(),
         },
         margin={"t": 30, "b": 30},
+    )
+    return fig
+
+
+def tree_convergence_figure(df: pd.DataFrame) -> go.Figure:
+    """Tree price vs n_steps: raw oscillation, Richardson series, reference line."""
+    fig = go.Figure()
+    fig.add_trace(
+        go.Scatter(x=df["n_steps"], y=df["price"], name="CRR price",
+                   mode="lines+markers", line={"color": ACCENT, "width": 1.5},
+                   marker={"size": 5})
+    )
+    fig.add_trace(
+        go.Scatter(x=df["n_steps"], y=df["richardson_price"], name="Richardson (n, n+1 avg)",
+                   mode="lines+markers", line={"color": PAYOFF_COLOR, "width": 1.5},
+                   marker={"size": 5})
+    )
+    fig.add_hline(y=float(df["reference"].iloc[0]), line={"color": "gray", "dash": "dot"},
+                  annotation_text="reference")
+    fig.update_layout(
+        template=TEMPLATE, height=440,
+        xaxis_title="Tree steps n", yaxis_title="Price",
+        legend={"orientation": "h", "y": 1.1}, margin={"t": 40, "b": 40},
+    )
+    return fig
+
+
+def exercise_boundary_figure(
+    times: np.ndarray, boundary: np.ndarray, strike: float, kind: str
+) -> go.Figure:
+    """Early-exercise boundary over calendar time, with hold/exercise shading."""
+    fig = go.Figure()
+    defined = ~np.isnan(boundary)
+    fig.add_trace(
+        go.Scatter(x=times[defined], y=boundary[defined], name="exercise boundary",
+                   mode="lines", line={"color": MARKER_COLOR, "width": 2.5})
+    )
+    fig.add_hline(y=strike, line={"color": "gray", "dash": "dot"}, annotation_text="strike K")
+    region = "below the line: exercise" if kind == "put" else "above the line: exercise"
+    fig.update_layout(
+        template=TEMPLATE, height=440,
+        xaxis_title="Time from today (years)", yaxis_title="Critical spot",
+        title=f"American {kind}: {region}, other side: hold",
+        legend={"orientation": "h", "y": 1.1}, margin={"t": 60, "b": 40},
+    )
+    return fig
+
+
+def mc_paths_figure(paths: np.ndarray, strike: float, expiry: float) -> go.Figure:
+    """A fan of simulated GBM paths with the terminal distribution on the margin."""
+    n_show = min(100, paths.shape[0])
+    times = np.linspace(0.0, expiry, paths.shape[1])
+    fig = make_subplots(
+        rows=1, cols=2, column_widths=[0.78, 0.22], shared_yaxes=True,
+        horizontal_spacing=0.02,
+    )
+    for i in range(n_show):
+        fig.add_trace(
+            go.Scatter(x=times, y=paths[i], mode="lines",
+                       line={"color": ACCENT, "width": 0.7}, opacity=0.25,
+                       showlegend=False, hoverinfo="skip"),
+            row=1, col=1,
+        )
+    fig.add_trace(
+        go.Histogram(y=paths[:, -1], nbinsy=60, marker={"color": ACCENT},
+                     opacity=0.75, showlegend=False, name="terminal"),
+        row=1, col=2,
+    )
+    fig.add_hline(y=strike, line={"color": MARKER_COLOR, "dash": "dash"},
+                  annotation_text="strike K", row=1, col=1)
+    fig.add_hline(y=strike, line={"color": MARKER_COLOR, "dash": "dash"}, row=1, col=2)
+    fig.update_xaxes(title_text="Time (years)", row=1, col=1)
+    fig.update_xaxes(title_text="count", row=1, col=2)
+    fig.update_yaxes(title_text="Spot", row=1, col=1)
+    fig.update_layout(template=TEMPLATE, height=460, margin={"t": 30, "b": 40})
+    return fig
+
+
+def mc_convergence_figure(df: pd.DataFrame) -> go.Figure:
+    """Log-log standard error vs paths per method, with the -1/2 slope guide."""
+    fig = go.Figure()
+    colors = {"plain": ACCENT, "antithetic": "#ab63fa",
+              "control variate": PAYOFF_COLOR, "both": MARKER_COLOR}
+    for method, group in df.groupby("method", sort=False):
+        fig.add_trace(
+            go.Scatter(x=group["n_paths"], y=group["std_error"], name=method,
+                       mode="lines+markers",
+                       line={"color": colors.get(str(method), "gray")})
+        )
+    # theoretical N^{-1/2} guide anchored on the first plain point
+    plain = df[df["method"] == "plain"]
+    anchor = plain if len(plain) else df
+    n0 = float(anchor["n_paths"].iloc[0])
+    se0 = float(anchor["std_error"].iloc[0])
+    ns = np.array(sorted(df["n_paths"].unique()), dtype=float)
+    fig.add_trace(
+        go.Scatter(x=ns, y=se0 * np.sqrt(n0 / ns), name="slope -1/2 guide",
+                   mode="lines", line={"color": "gray", "dash": "dot"})
+    )
+    fig.update_layout(
+        template=TEMPLATE, height=460,
+        xaxis={"type": "log", "title": "Paths N"},
+        yaxis={"type": "log", "title": "Standard error"},
+        legend={"orientation": "h", "y": 1.12}, margin={"t": 40, "b": 40},
     )
     return fig
 
