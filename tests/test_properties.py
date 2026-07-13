@@ -10,8 +10,10 @@ from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
 from optpricer import (
+    AmericanOption,
     EuropeanOption,
     Market,
+    binomial_price,
     bs_greeks,
     bs_price,
     bs_vega,
@@ -107,3 +109,39 @@ def test_implied_vol_round_trip(p, kind):
     assume(bs_vega(option, market, vol) > 1e-5 * max(1.0, price))
     recovered = implied_vol(price, option, market)
     assert recovered == pytest.approx(vol, abs=1e-8)
+
+
+# ---------------------------------------------------------------------------
+# Numerical engines (cheap grids: 64-step trees)
+# ---------------------------------------------------------------------------
+tree_params = st.tuples(
+    st.floats(10.0, 300.0, **finite),   # spot
+    st.floats(10.0, 300.0, **finite),   # strike
+    st.floats(0.05, 3.0, **finite),     # expiry
+    st.floats(0.05, 1.0, **finite),     # vol
+    st.floats(-0.02, 0.12, **finite),   # rate
+    st.floats(0.0, 0.06, **finite),     # div yield
+)
+
+
+@settings(deadline=None, max_examples=25, derandomize=True)
+@given(tree_params, st.sampled_from(["call", "put"]))
+def test_american_worth_at_least_european(p, kind):
+    s, k, t, vol, r, q = p
+    market = Market(spot=s, rate=r, div_yield=q)
+    american = binomial_price(AmericanOption(strike=k, expiry=t, kind=kind), market, vol, 64)
+    european = binomial_price(EuropeanOption(strike=k, expiry=t, kind=kind), market, vol, 64)
+    assert american >= european - 1e-10
+    sign = 1.0 if kind == "call" else -1.0
+    assert american >= max(sign * (s - k), 0.0) - 1e-10
+
+
+@settings(deadline=None, max_examples=25, derandomize=True)
+@given(tree_params, st.sampled_from(["call", "put"]))
+def test_european_tree_price_within_no_arb_bounds(p, kind):
+    s, k, t, vol, r, q = p
+    market = Market(spot=s, rate=r, div_yield=q)
+    option = EuropeanOption(strike=k, expiry=t, kind=kind)
+    lower, upper = no_arb_bounds(option, market)
+    price = binomial_price(option, market, vol, 64)
+    assert lower - 1e-9 <= price <= upper + 1e-9
