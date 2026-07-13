@@ -52,6 +52,8 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "NPY", "RUF"]
+# Greek letters are intentional in dashboard labels for a finance app.
+allowed-confusables = ["σ", "ρ", "Δ", "Γ", "θ", "μ"]
 
 [tool.mypy]
 # 3.12 because numpy>=2.1 stubs use PEP 695 `type` statements; the code
