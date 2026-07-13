@@ -39,7 +39,9 @@ REFERENCE_CASES = [
 ]
 
 
-@pytest.mark.parametrize(("s", "k", "t", "r", "q", "vol", "kind", "expected", "tol"), REFERENCE_CASES)
+@pytest.mark.parametrize(
+    ("s", "k", "t", "r", "q", "vol", "kind", "expected", "tol"), REFERENCE_CASES
+)
 def test_reference_prices(s, k, t, r, q, vol, kind, expected, tol):
     option = EuropeanOption(strike=k, expiry=t, kind=kind)
     market = Market(spot=s, rate=r, div_yield=q)

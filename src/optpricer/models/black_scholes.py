@@ -125,7 +125,9 @@ def _d1_d2(
     d2 = d1 - sig_safe * sqrt_t
     # Sign of forward moneyness F - K decides the deterministic limit.
     fwd_log_moneyness = np.log(spot / strike) + (rate - div_yield) * expiry
-    limit = np.where(fwd_log_moneyness > 0.0, np.inf, np.where(fwd_log_moneyness < 0.0, -np.inf, 0.0))
+    limit = np.where(
+        fwd_log_moneyness > 0.0, np.inf, np.where(fwd_log_moneyness < 0.0, -np.inf, 0.0)
+    )
     d1 = np.where(degenerate, limit, d1)
     d2 = np.where(degenerate, limit, d2)
     return d1, d2, degenerate

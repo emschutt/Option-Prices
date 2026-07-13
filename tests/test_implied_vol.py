@@ -69,7 +69,7 @@ def test_full_output_newton_diagnostics():
     assert result.seed > 0
     assert len(result.path) >= 1
     # path entries are (vol, price) evaluations converging on the target
-    final_vol, final_price = result.path[-1]
+    _final_vol, final_price = result.path[-1]
     assert final_price == pytest.approx(price, abs=1e-6)
     assert result.vol == pytest.approx(0.25, abs=1e-8)
 
